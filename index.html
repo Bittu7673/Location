@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>লোকেশন ডেমো — শিক্ষামূলক</title>
+<meta name="claude:search" content="একটি শিক্ষামূলক পেজ যা ব্রাউজারের Geolocation API ব্যবহার করে ব্যবহারকারীর স্পষ্ট অনুমতি নিয়ে তার লোকেশন দেখায়। একটি বাটনে ক্লিক করে ব্যবহারকারী সম্মতি দেয়, এরপর অক্ষাংশ-দ্রাঘিমাংশ ও মানচিত্র লিংক প্রদর্শিত হয়। গোপন ট্র্যাকিং নয় — সম্পূর্ণ স্বচ্ছ ও সম্মতিভিত্তিক।">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root{
+    --bg:#f4f7f5;
+    --surface:#ffffff;
+    --ink:#122118;
+    --muted:#55685e;
+    --accent:#2f6e4f;
+    --accent-ink:#ffffff;
+    --border:#d8e3dc;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0e1512;
+      --surface:#16201c;
+      --ink:#eaf2ec;
+      --muted:#9bb0a4;
+      --accent:#58b586;
+      --accent-ink:#0a1310;
+      --border:#273530;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0e1512;
+    --surface:#16201c;
+    --ink:#eaf2ec;
+    --muted:#9bb0a4;
+    --accent:#58b586;
+    --accent-ink:#0a1310;
+    --border:#273530;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  html{scroll-padding-top: env(safe-area-inset-top, 0px);}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family: ui-sans-serif, system-ui, "Noto Sans Bengali", "Segoe UI", sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    display:flex;
+    justify-content:center;
+  }
+  .wrap{
+    width:100%;
+    max-width:640px;
+    padding: 2.5rem 1.25rem 3rem;
+  }
+  .eyebrow{
+    color:var(--muted);
+    font-size:0.85rem;
+    margin-bottom:0.5rem;
+  }
+  h1{
+    font-size:1.9rem;
+    line-height:1.25;
+    margin:0 0 0.75rem;
+    font-weight:700;
+  }
+  p.lead{
+    color:var(--muted);
+    font-size:1.02rem;
+    line-height:1.6;
+    max-width:60ch;
+  }
+  .card{
+    margin-top:2rem;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:1.75rem;
+  }
+  .card h2{
+    font-size:1.15rem;
+    margin:0 0 0.6rem;
+  }
+  .card p{
+    color:var(--muted);
+    line-height:1.6;
+    margin:0 0 1.25rem;
+  }
+  button{
+    appearance:none;
+    border:none;
+    background:var(--accent);
+    color:var(--accent-ink);
+    font-size:1rem;
+    font-weight:600;
+    padding:0.85rem 1.4rem;
+    border-radius:10px;
+    cursor:pointer;
+    width:100%;
+  }
+  button:focus-visible{
+    outline:3px solid var(--accent);
+    outline-offset:2px;
+  }
+  button:disabled{
+    opacity:0.6;
+    cursor:not-allowed;
+  }
+  .result{
+    margin-top:1.25rem;
+    padding-top:1.25rem;
+    border-top:1px solid var(--border);
+    display:none;
+  }
+  .result.show{display:block;}
+  .row{
+    display:flex;
+    justify-content:space-between;
+    padding:0.4rem 0;
+    font-size:0.95rem;
+    border-bottom:1px dashed var(--border);
+  }
+  .row:last-of-type{border-bottom:none;}
+  .row span:first-child{color:var(--muted);}
+  .row span:last-child{font-variant-numeric: tabular-nums;}
+  a.maplink{
+    display:inline-block;
+    margin-top:1rem;
+    color:var(--accent);
+    font-weight:600;
+    text-decoration:none;
+  }
+  a.maplink:hover{text-decoration:underline;}
+  .error{
+    margin-top:1.25rem;
+    color:#b4493b;
+    font-size:0.95rem;
+    display:none;
+  }
+  .error.show{display:block;}
+  .note{
+    margin-top:2rem;
+    font-size:0.85rem;
+    color:var(--muted);
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">শিক্ষামূলক ডেমো · Browser Geolocation API</div>
+  <h1>এই পেজ আপনার লোকেশন তখনই দেখবে, যখন আপনি নিজে অনুমতি দেবেন</h1>
+  <p class="lead">
+    নিচে একটা বাটন আছে। সেটায় ক্লিক করলে আপনার ব্রাউজার আপনাকে জিজ্ঞেস করবে
+    লোকেশন শেয়ার করতে চান কিনা। অনুমতি না দিলে কিছুই দেখানো হবে না —
+    কোনো লুকোনো ট্র্যাকিং নেই, সব কিছু এই পেজেই, এই মুহূর্তে ঘটছে।
+  </p>
+
+  <div class="card">
+    <h2>লোকেশন শেয়ার করুন</h2>
+    <p>ক্লিক করলে ব্রাউজারের নিজস্ব permission popup আসবে। আপনি Allow বা Block বেছে নিতে পারবেন।</p>
+    <button id="askBtn">আমার লোকেশন শেয়ার করতে চাই</button>
+
+    <div class="error" id="errBox"></div>
+
+    <div class="result" id="resBox">
+      <div class="row"><span>Latitude</span><span id="lat"></span></div>
+      <div class="row"><span>Longitude</span><span id="lng"></span></div>
+      <div class="row"><span>নির্ভুলতা (মিটার)</span><span id="acc"></span></div>
+      <a class="maplink" id="mapLink" target="_blank" rel="noopener">মানচিত্রে দেখুন →</a>
+    </div>
+  </div>
+
+  <p class="note">
+    এটা কীভাবে কাজ করে: এই পেজের জাভাস্ক্রিপ্ট ব্রাউজারের <code>navigator.geolocation</code>
+    ফাংশন কল করে, যেটা প্রতিবার ব্যবহারকারীর স্পষ্ট অনুমতি চায়। কোনো লিংকে ক্লিক করার
+    সাথে সাথে চুপিচুপি লোকেশন পাঠানো সম্ভব না — অনুমতি ছাড়া এই API কিছুই রিটার্ন করে না।
+    যদি কোনো লিংক বলে দাবি করে যে সে "জাস্ট ক্লিক করলেই" আপনার লোকেশন জেনে নেবে, সেটা
+    আসলে ভিন্ন, আরও ঝুঁকিপূর্ণ কৌশল (যেমন IP-ভিত্তিক আনুমানিক অবস্থান, যেটা শহর পর্যন্ত নির্ভুল হতে পারে,
+    বাসা খুঁজে বের করার মতো নির্ভুল নয়) ব্যবহার করছে — সেটা সম্মতিভিত্তিক নয়।
+  </p>
+</div>
+
+<script>
+  const btn = document.getElementById('askBtn');
+  const resBox = document.getElementById('resBox');
+  const errBox = document.getElementById('errBox');
+  const latEl = document.getElementById('lat');
+  const lngEl = document.getElementById('lng');
+  const accEl = document.getElementById('acc');
+  const mapLink = document.getElementById('mapLink');
+
+  btn.addEventListener('click', () => {
+    errBox.classList.remove('show');
+    resBox.classList.remove('show');
+    btn.disabled = true;
+    btn.textContent = 'অনুমতি চাওয়া হচ্ছে...';
+
+    if (!('geolocation' in navigator)) {
+      errBox.textContent = 'দুঃখিত, আপনার ব্রাউজার Geolocation সাপোর্ট করে না।';
+      errBox.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = 'আমার লোকেশন শেয়ার করতে চাই';
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        latEl.textContent = latitude.toFixed(6);
+        lngEl.textContent = longitude.toFixed(6);
+        accEl.textContent = Math.round(accuracy) + ' মি.';
+        mapLink.href = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`;
+        resBox.classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'আবার চেক করুন';
+      },
+      (err) => {
+        let msg = 'লোকেশন পাওয়া যায়নি।';
+        if (err.code === err.PERMISSION_DENIED) msg = 'আপনি অনুমতি দেননি, তাই কোনো লোকেশন দেখানো হলো না। এটাই এই ডেমোর মূল কথা — সম্মতি ছাড়া কিছুই হয় না।';
+        else if (err.code === err.POSITION_UNAVAILABLE) msg = 'লোকেশন তথ্য এই মুহূর্তে পাওয়া যাচ্ছে না।';
+        else if (err.code === err.TIMEOUT) msg = 'অনুরোধের সময় শেষ হয়ে গেছে, আবার চেষ্টা করুন।';
+        errBox.textContent = msg;
+        errBox.classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'আমার লোকেশন শেয়ার করতে চাই';
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+</script>
+</body>
+</html>
